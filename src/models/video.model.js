@@ -1,5 +1,5 @@
 import mongoose,{Schema} from "mongoose"
-import mongooseAggregetepaginate from "mongoose-aggregate-paginate"
+import mongooseAggregetepaginate from "mongoose-aggregate-paginate-v2"
 const videoSchema = new Schema({
     videofile:{
         type:String,

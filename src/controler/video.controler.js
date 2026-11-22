@@ -3,7 +3,7 @@ import {apierr} from '../utils/apierr.js'
 import {User} from '../models/user.models.js'
 import {Video} from '../models/video.model.js'
 import {Like} from '../models/like.model.js'
-import {uploadImage} from '../utils/upload.js'
+import {uploadImage,uploadvideo} from '../utils/upload.js'
 import { apiresponse } from '../utils/apiresponse.js'
 
 const videoupload = asynchendler(async (req,res)=>{
@@ -18,7 +18,7 @@ const videoupload = asynchendler(async (req,res)=>{
     if(!thumbnaillocal){
         throw new apierr(400,"thumbnail is missing")
     }
-    const video = await uploadImage(videolocal)
+    const video = await uploadvideo(videolocal)
     const thumbnail = await uploadImage(thumbnaillocal)
     if(!(video,thumbnail)){
         throw new apierr(500,"err in upload")
@@ -49,7 +49,17 @@ const like = asynchendler(async(req,res)=>{
     if(!userid){
         throw new apierr(400,"unauthorised request")
     }
+    const alredylike = await Like.findOne({
+        
+            video:videoid,likebyuser:userid
+        
+    })
+    if(alredylike){
+        await Like.findOneAndDelete({_id:alredylike._id})
+    return res.status(200).json(new apiresponse(200,"unlike is register"))}
 
+    
+    else{
   const like =  await Like.create({
         video:videoid,
         likebyuser:userid
@@ -57,6 +67,54 @@ const like = asynchendler(async(req,res)=>{
     if(!like){
         throw new apierr(500,"like is not register yet ")
     }
-    return res.status(200).json(new apiresponse(200,"like is register"))
+    return res.status(200).json(new apiresponse(200,"like is register"))}
 })
-export {videoupload,like}
+const likecount = asynchendler(async(req,res)=>{
+    const {videoid}=req.params.videoid
+    if(!videoid){
+        throw new apierr(400,"video id is missing")
+    }
+    const count = await Video.aggregate({
+        $match:{
+            _id:videoid
+        },
+        $lookup:{
+            from:"likes",
+            localFieid:"_id",
+            foreingField:"video",
+            as:"likes"
+        },
+        $addfield:{
+            likes:{
+                $size:"likes"
+            },
+            islike:{
+                $cond:{
+                    if:{$in:[req.user?._id,"$likes.likebyid"]},
+                    then:true,
+                    else:false
+                }
+            },
+
+        }
+    })
+    if(!count){
+        throw new apierr(500,"count fail")
+    }
+    return res.status(200).json(new apiresponse(200,"like count sucssecfully",count[0]))
+})
+const pagination = asynchendler(async(req,res)=>{
+    const page = parseInt(req.query.page || 1)
+
+    const limit = parseInt(req.query.limit || 10)
+    const total = video.CountDocument()
+    if(!(page || limit)){
+        throw new apierr(500,"can't resive page or limit")
+    }
+    console.log(page,limit)
+    const video = await Video.find().skip((page - 1)*limit).limit(limit)
+    return res.json(new apiresponse(200,video),{
+        page,totalpage:Math.ceil(total/limit)
+    })
+})
+export {videoupload,like,likecount,pagination}

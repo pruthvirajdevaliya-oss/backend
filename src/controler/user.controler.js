@@ -4,12 +4,14 @@ import {User} from '../models/user.models.js'
 import {uploadImage} from '../utils/upload.js'
 import { apiresponse } from '../utils/apiresponse.js'
 import {subcription} from '../models/subcription.models.js'
+import {removefile} from '../middlewares/filedelete.js'
+
 
 
 
 const option = {
   httpOnly:true,
-  secure:true
+  secure:false
 }
 
 // const crateacc = async (userid)=>{
@@ -52,18 +54,19 @@ const genrateaccessandrefereshtoken = async (userid)=>{
   // if(user){
   //   console.log("user not found")
   // }
-  const accesstoken = user.creataccesstoken()
+  const accesstoken = await user.creataccesstoken()
   if(!accesstoken){
     console.log("access token genrate fail")
   }
-  const refershtoken = user.creatrefreshtoken()
+  console.log(accesstoken)
+  const refershtoken = await user.creatrefreshtoken()
   
   if(!refershtoken){
     console.log ("refreshtoken genration task is not compalit")
   }
-  console.log("token genrate user",user)
+  console.log("token genrate user")
    user.refershtoken = refershtoken
-   console.log(user)
+  //  console.log(user)
  await user.save({ValidateBeforeSave: false})
  return {accesstoken,refershtoken}
   } catch (error) {
@@ -109,6 +112,7 @@ const regiteruser = asynchendler(async(req,res)=>{
    })
   // const us = await User.find()
    if(us){
+      removefile(req.files);
     throw new apierr(409,"User with email or username already exists")
    }
    const avatarLocalPath = req.files?.avatar[0]?.path;
@@ -143,9 +147,9 @@ const loginuser = asynchendler(async (req,res)=>{
   // cookies send 
 
 
-  const {email,username,password}= req.body
-  if (!username || !email){
-    throw new apierr(400,"username or emali must be required")
+  const {username,email,password} = req.body
+  if (!username && !email){
+    throw new apierr(400,"username or email must be required")
   }
   const user =  await User.findOne({
     $or: [
@@ -153,7 +157,7 @@ const loginuser = asynchendler(async (req,res)=>{
     ]
  } )
   if (!user){
-    throw new apierr(401,"user is not registered")
+    throw new apierr(401,"invalid user or password")
   }
   // console.log(user)
  const passwordvaild = await user.iscorrect(password)
@@ -165,17 +169,13 @@ const {accesstoken,refershtoken} =await genrateaccessandrefereshtoken(user._id)
 const loggedinuser = await User.findById(user._id).select("-password -refreshtokens")
 return res.status(200)
 .cookie("accesstoken",accesstoken,{
-  httpOnly: true,
-  secure: true
+  option
 })
 .cookie("refreshtoken",refershtoken,{
-  httpOnly: true,
-  secure: true
+  option
 })
 .json(new apiresponse(200,{
-  user:loggedinuser,
-  accesstoken,
-  refershtoken
+  user:loggedinuser
 },"User login successfully"))
 
 })
@@ -193,12 +193,10 @@ const logoutuser = asynchendler(async(req,res)=>{
   })
   res.status(200).
   clearcookie("accesstoken",accesstoken,{
-    httpOnly:true,
-    secure:true
+    option
   })
   .clearcookie("refreshtoken",refreshtoken,{
-    httpOnly:true,
-    secure:true
+    option
   })
   .json(new apiresponse(200,null,"User logout successfully"))
 })
@@ -224,16 +222,17 @@ const refreshaccesstoken = asynchendler(async(req,res)=>{
 const chengepassword = asynchendler(async (req,res)=>{
   const user = await User.findById(req.user?._id)
   const {currentpass,newpass} = req.body
-  if(!cuurenpass){
+  if(!currentpass){
     throw new apierr(401,"enter current password")
   }
   if(!newpass){
     throw new apierr(402,"enter new password")
   }
- const passwordiscorrect = user.iscorrect(currentpass)
+ const passwordiscorrect = await user.iscorrect(currentpass)
  if(!passwordiscorrect){
   throw new apierr(403,"password is incorrect")
  }
+ console.log(passwordiscorrect)
  user.password = newpass
 await user.save({ValidateBeforeSave: false})
 return res.status(200)
@@ -259,10 +258,13 @@ const updatefullame = asynchendler(async(req,res)=>{
   return res.status(200).json(new apierr(200,"name change seccessfully"))
 })
 const getuserinfo = asynchendler(async(req,res)=>{
-  const user = await User.findeById(req.user?._id)
+  const user = await User.findById(req.user?._id)
   .select("-password -refreshtokens")
+  if(!user){
+    throw new apierr(500,"can't finde user ")
+  }
   return res.status(200)
-  .json(new apiresponse(200,"user info get success",{user}))
+  .json(new apiresponse(200,{user},"user info get success"))
 
 })
 const chengeavatar = asynchendler(async(req,res)=>{
@@ -381,17 +383,29 @@ const subscribe = asynchendler(async (req,res)=>{
     const chanal = req.params?.chanal
 
     if(!chanal){
-      throw new apierr(406,"can't params is missing")
+      throw new apierr(406,"can't finde user ")
     }
+
     const chenalid = await User.findOne({username:chanal})
+
     const userid = req.user?._id
+    
+
     if(!userid){
       throw new apierr(401,"unauthorised requast")
     }
+    const issubscribed = await subcription.findOne({subcriber:userid,chanel:chenalid._id})
+    if(issubscribed){
+      await subcription.deleteOne({subcriber:userid,chanel:chenalid._id})
+    return res.status(200).json(new apiresponse(200,"unsubcribe sucesscfull"))
+      
+    }
+
+      else{
     await subcription.create({
       subcriber:userid,
       chanel:chenalid._id
-    })
+    })}
     return res.status(200).json(new apiresponse(200,"subcribe sucesscfull"))
 })
 

@@ -9,4 +9,4 @@ const likeshema = new Schema({
         ref : "User"
     }
 },{timestamps:true})
-export const Like = mongoose.model("Like",likeschema)
+export const Like = mongoose.model("Like",likeshema)
