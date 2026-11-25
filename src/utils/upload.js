@@ -1,8 +1,8 @@
 import {v2 as cloudinery} from 'cloudinary';
 import fs from 'fs';
-import { asynchendler } from './asynchendler';
-import { apierr } from './apierr';
-import { apiresponse } from './apiresponse';
+import { asynchendler } from './asynchendler.js';
+import { apierr } from './apierr.js';
+import { apiresponse } from './apiresponse.js';
 
 cloudinery.config({
     cloud_name: process.env.CLOUD_NAME,
@@ -13,42 +13,75 @@ const uploadImage = async (file) => {
     try {
         console.log(file)
         console.log(typeof file)
-
+         
 
     const result = await cloudinery.uploader.upload(file,{resource_type:"auto"});
     // console.log(result);
     console.log(result.secure_url);
-    if(fs.existsSync(file)){
+    if(!result)
+{
+    throw new apierr(500,"uploading fail")
+}    if(fs.existsSync(file)){
     fs.unlinkSync(file);}
-    return result.secure_url;
+    console.log(result)
+    return result.secure_url || result.url ;
 
 
     }
     catch (error) {
         fs.unlinkSync(file);
-        console.log(error);
-        throw new Error("Image upload failed");
+        // console.log(error);
+        // throw new Error("Image upload failed");
     }
 
 }
-const uploadvideo = asynchendler(async(file)=>{
-    if(!file){
+const uploadvideo = async(file)=>{
+   try { if(!file){
         throw new apierr(400,"file is required")
     }
-    const result = await cloudinery.uploader.upload_large(file,{resource_type:"video",
+    const uploadLargeToCloudinary = (filePath, options) => {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinery.uploader.upload_large(
+      filePath,
+      options,
+      (error, complet) => {
+        if (error) return reject(error);
+        if (complet) return resolve(complet);
+        return reject(new err("emty result exicute"))
+      }
+    );
+
+    stream.on("error", (err) => reject(err));
+  });
+};
+    // console.log("file is avalabale")
+    const result = await uploadLargeToCloudinary (file,{resource_type:"video",
         folder : "streaming-videos",
-        chunk_size:1*1024*1024,
+        chunk_size:10*1024*1024,
         eager_async : true,
     });
+    // console.log(result)
+
     if(!result){
         throw new apierr(500,"video uploade fail")
     }
-    await fs.unlinkSync(file)
-    return res.json(new apiresponse(200,"video upload successfully",{
-        duration : result.duration
-    })
-    
-    )
+    // console.log("file uploaded")
 
-})
+    if(fs.existsSync(file)){
+     fs.unlinkSync(file)}
+
+    return {
+        url: result.secure_url || result.url , 
+      publicId: result.public_id,
+      duration: result.duration,
+    };
+    
+   }
+   catch(err){
+if(fs.existsSync(file)){
+     fs.unlinkSync(file)}
+    console.log(err)
+//  throw new apierr(500, "video uploadetion fail",{err})
+   }
+}
 export {uploadImage,uploadvideo}

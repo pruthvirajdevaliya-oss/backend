@@ -6,6 +6,7 @@ const asynchendler =(fn)=>{
             message:err.message
             
         })
+        console.log(err)
     
     })
 

@@ -18,7 +18,7 @@ if(!verify){
 // console.log(verify)
 const user = await User.findById(verify._id)
 // .select("-password -refreshtokens")
-console.log(user)
+// console.log(user)
 if (!user){
     throw new apierr(404,"user not found")
 }

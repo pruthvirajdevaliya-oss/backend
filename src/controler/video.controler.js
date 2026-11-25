@@ -11,6 +11,7 @@ const videoupload = asynchendler(async (req,res)=>{
 
     const {titale,description} = req.body
     const videolocal = req.files?.video[0]?.path
+    // console.log(req.body)
     const thumbnaillocal = req.files?.thumbnail[0]?.path
     if(!videolocal){
         throw new apierr(400,"video cant resive")
@@ -20,8 +21,12 @@ const videoupload = asynchendler(async (req,res)=>{
     }
     const video = await uploadvideo(videolocal)
     const thumbnail = await uploadImage(thumbnaillocal)
-    if(!(video,thumbnail)){
-        throw new apierr(500,"err in upload")
+    if(!(video )){
+        throw new apierr(500,"err in video upload")
+    }
+    if(!thumbnail){
+        throw new apierr(500,"err in thumbnail upload")
+
     }
     if((titale.trim()).lenght == 0 ){
         throw new apierr(401,"tital must be requird")
@@ -30,9 +35,10 @@ const videoupload = asynchendler(async (req,res)=>{
     if (!userid){
         throw new apierr(500,"cant find user id")
     }
+    console.log(`video url is : ${ video?.url} and type ${typeof video?.url} thumbnail : ${thumbnail?.secure_url}`)
     await Video.create({
-        videofile:video.url,
-        thumbnail:thumbnail.url,
+        videofile :video?.url,
+        thumbnail :thumbnail,
         titale,
         description,
         owner:userid
