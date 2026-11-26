@@ -1,9 +1,10 @@
 import{asynchendler} from '../utils/asynchendler.js'
 import {apierr} from '../utils/apierr.js'
+import {errhendelr} from '../utils/errhendler.js'
 import {User} from '../models/user.models.js'
 import {Video} from '../models/video.model.js'
 import {Like} from '../models/like.model.js'
-import {uploadImage,uploadvideo} from '../utils/upload.js'
+import {uploadImage,uploadvideo,videodelete} from '../utils/upload.js'
 import { apiresponse } from '../utils/apiresponse.js'
 
 const videoupload = asynchendler(async (req,res)=>{
@@ -38,6 +39,7 @@ const videoupload = asynchendler(async (req,res)=>{
     console.log(`video url is : ${ video?.url} and type ${typeof video?.url} thumbnail : ${thumbnail?.secure_url}`)
     await Video.create({
         videofile :video?.url,
+        videopublicid : video?.publicId,
         thumbnail :thumbnail,
         titale,
         description,
@@ -113,14 +115,36 @@ const pagination = asynchendler(async(req,res)=>{
     const page = parseInt(req.query.page || 1)
 
     const limit = parseInt(req.query.limit || 10)
-    const total = video.CountDocument()
-    if(!(page || limit)){
+    
+    if(!(page && limit)){
         throw new apierr(500,"can't resive page or limit")
     }
     console.log(page,limit)
     const video = await Video.find().skip((page - 1)*limit).limit(limit)
-    return res.json(new apiresponse(200,video),{
+    const total =  await Video.countDocuments()
+
+    return res.json(new apiresponse(200,video[0]),{
         page,totalpage:Math.ceil(total/limit)
     })
 })
-export {videoupload,like,likecount,pagination}
+const changeinvideo = asynchendler(async(req,res)=>{
+    const videoinfo = Video.findOne({owner : req.user?._id})
+    if(!videoinfo){
+        throw new errhendelr(400,"unauthorized video acess ")
+    }
+    const videolocal = req.files?.video[0]?.path
+    if(!videolocal){
+        throw new errhendelr (400,"can't finde videolocal")
+    }
+    const newvideourl = await uploadvideo(videolocal);
+     if(!newvideourl){
+        throw new apierr(500,"new video upload fail")
+     }
+     await videodelete(videoinfo.videopublicid)
+    
+    videoinfo.videofile = videourl?.secure_url 
+    await videoinfo.save({ValidateBeforeSave:false})
+    res.status(200).json(new apiresponse(200,"video update successfully"))
+
+})
+export {videoupload,like,likecount,pagination,changeinvideo}

@@ -84,4 +84,23 @@ if(fs.existsSync(file)){
 //  throw new apierr(500, "video uploadetion fail",{err})
    }
 }
-export {uploadImage,uploadvideo}
+const videodelete = async (file)=>{
+    try{
+        const delet = await cloudinery.uploader.destroy(file,{
+            resource_type : "video",
+            invalidate : true,
+        })
+        console.log(delet)
+        if(delet === "ok"){
+            return delet
+        }
+        else{
+            throw new apierr(500,"err in video delete function")
+        }
+    }
+    catch(err){
+
+ throw new apierr(500, "video delete function  fail",{err})
+   }
+}
+export {uploadImage,uploadvideo,videodelete}

@@ -1,7 +1,7 @@
 import {regiteruser,loginuser,logoutuser
     ,chengepassword,chengecoverima,getuserinfo
     ,chengeavatar,chenalinfo,subscribe} from '../controler/user.controler.js'
-    import {videoupload,like,likecount,pagination} from '../controler/video.controler.js'
+    import {videoupload,like,likecount,pagination,changeinvideo} from '../controler/video.controler.js'
 
 import {upload} from '../middlewares/multer.js'
 import {veryfaccess} from '../middlewares/auth.middleweaer.js'
@@ -38,5 +38,8 @@ router.route('/subscribe/:chanal').post(veryfaccess,subscribe)
 router.route('/like/:videoid').post(veryfaccess,like)
 router.route('/likecount/:videoid').post(veryfaccess,likecount)
 router.route('/pagination').get(pagination)
+router.route('/changeinvideo').put(veryfaccess,upload.fields([
+    {name :"video", maxCount:1}
+]),changeinvideo)
 
 export default router

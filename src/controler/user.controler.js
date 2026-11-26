@@ -205,7 +205,7 @@ const refreshaccesstoken = asynchendler(async(req,res)=>{
   if(!refresh){
     throw new apierr(401,"anuthorized request")
   }
-  const user = await User.findeById(refresh?._id)
+  const user = await User.findById(refresh?._id)
   if(!user){
     throw new apierr(402,"user dosenot exist")
   }
