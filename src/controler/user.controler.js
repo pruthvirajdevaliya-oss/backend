@@ -58,7 +58,7 @@ const genrateaccessandrefereshtoken = async (userid)=>{
   if(!accesstoken){
     console.log("access token genrate fail")
   }
-  console.log(accesstoken)
+  // console.log(accesstoken)
   const refershtoken = await user.creatrefreshtoken()
   
   if(!refershtoken){
@@ -203,8 +203,9 @@ const logoutuser = asynchendler(async(req,res)=>{
 const refreshaccesstoken = asynchendler(async(req,res)=>{
   const refresh = req.cookies?.refershtoken||req.body?.refershtoken
   if(!refresh){
-    throw new apierr(401,"anuthorized request")
+    throw new apierr(401,"unuthorized request")
   }
+  
   const user = await User.findById(refresh?._id)
   if(!user){
     throw new apierr(402,"user dosenot exist")

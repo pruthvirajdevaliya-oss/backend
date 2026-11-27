@@ -1,4 +1,4 @@
-import {regiteruser,loginuser,logoutuser
+import {regiteruser,loginuser,logoutuser,refreshaccesstoken
     ,chengepassword,chengecoverima,getuserinfo
     ,chengeavatar,chenalinfo,subscribe} from '../controler/user.controler.js'
     import {videoupload,like,likecount,pagination,changeinvideo} from '../controler/video.controler.js'
@@ -41,5 +41,6 @@ router.route('/pagination').get(pagination)
 router.route('/changeinvideo').put(veryfaccess,upload.fields([
     {name :"video", maxCount:1}
 ]),changeinvideo)
+router.route('/refershaccesstoken').put(veryfiyrefresh,refreshaccesstoken)
 
 export default router
