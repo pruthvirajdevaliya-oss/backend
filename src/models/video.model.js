@@ -13,6 +13,10 @@ const videoSchema = new Schema({
         type:String,
         required:true
     },
+    thumbnailpublicid :{
+        type:String,
+        required:true
+    },
     titale:{
         type:String,
         required:true

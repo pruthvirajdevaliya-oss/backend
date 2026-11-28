@@ -4,7 +4,7 @@ import {errhendelr} from '../utils/errhendler.js'
 import {User} from '../models/user.models.js'
 import {Video} from '../models/video.model.js'
 import {Like} from '../models/like.model.js'
-import {uploadImage,uploadvideo,videodelete} from '../utils/upload.js'
+import {uploadImage,uploadvideo,videodelete,imagedelete} from '../utils/upload.js'
 import { apiresponse } from '../utils/apiresponse.js'
 
 const videoupload = asynchendler(async (req,res)=>{
@@ -40,7 +40,8 @@ const videoupload = asynchendler(async (req,res)=>{
     await Video.create({
         videofile :video?.url,
         videopublicid : video?.publicId,
-        thumbnail :thumbnail,
+        thumbnail :thumbnail?.url,
+        thumbnailpublicid :thumbnail?.publicId,
         titale,
         description,
         owner:userid
@@ -132,10 +133,21 @@ const changeinvideo = asynchendler(async(req,res)=>{
     if(!videoinfo){
         throw new errhendelr(400,"unauthorized video acess ")
     }
-    const videolocal = req.files?.video[0]?.path
-    if(!videolocal){
-        throw new errhendelr (400,"can't finde videolocal")
+    const {titale,description} = req.body
+    if(titale && !(titale.trim === "")){
+        
+        videoinfo.titale = titale
     }
+    if(description && !(description.trim === "" )){
+        videoinfo.description = description
+    }
+    const videolocal = req.files?.video[0]?.path
+
+    const thumbmaillocal = req.files?.thumbnail[0]?.path
+    if(videolocal){
+    console.log(req.files)
+        
+    
     const newvideourl = await uploadvideo(videolocal);
      if(!newvideourl){
         throw new apierr(500,"new video upload fail")
@@ -143,8 +155,25 @@ const changeinvideo = asynchendler(async(req,res)=>{
      await videodelete(videoinfo.videopublicid)
     
     videoinfo.videofile = videourl?.secure_url 
+    videoinfo.videopublicid = videourl?.publicId
+}
+  
+    if(thumbmaillocal){
+        const newthumbnail = await uploadImage(thumbmaillocal)
+        if(!newthumbnail){
+            throw new apierr(500,"new thumbnail upload fail")
+        }
+        await imagedelete(videoinfo.thumbnail)
+        videoinfo.thumbnail = newthumbnail?.url
+        videoinfo.thumbnailpublicid = newthumbnail?.publicId
+
+        
+
+    }
+
     await videoinfo.save({ValidateBeforeSave:false})
     res.status(200).json(new apiresponse(200,"video update successfully"))
 
 })
+
 export {videoupload,like,likecount,pagination,changeinvideo}

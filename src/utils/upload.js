@@ -24,7 +24,10 @@ const uploadImage = async (file) => {
 }    if(fs.existsSync(file)){
     fs.unlinkSync(file);}
     console.log(result)
-    return result.secure_url || result.url ;
+    return { 
+        url :result.secure_url || result.url ,
+        publicId : result.public_id
+    }
 
 
     }
@@ -91,7 +94,7 @@ const videodelete = async (file)=>{
             invalidate : true,
         })
         console.log(delet)
-        if(delet === "ok"){
+        if(delet.result === "ok"){
             return delet
         }
         else{
@@ -103,4 +106,23 @@ const videodelete = async (file)=>{
  throw new apierr(500, "video delete function  fail",{err})
    }
 }
-export {uploadImage,uploadvideo,videodelete}
+const imagedelete = async(file)=>{
+    try{
+        const delet = await cloudinery.uploader.destroy(file,{
+            resource_type : "image",
+            invalidate : true,
+        })
+        console.log(delet)
+        if(delet.result === "ok"){
+            return delet
+        }
+        else{
+            throw new apierr(500,"err in image delete function")
+        }
+    }
+    catch(err){
+
+ throw new apierr(500, "image delete function  fail",{err})
+   }
+}
+export {uploadImage,uploadvideo,videodelete,imagedelete}
