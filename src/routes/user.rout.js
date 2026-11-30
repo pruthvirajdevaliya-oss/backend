@@ -4,7 +4,7 @@ import {regiteruser,loginuser,logoutuser,refreshaccesstoken
     import {videoupload,like,likecount,pagination,changeinvideo} from '../controler/video.controler.js'
 
 import {upload} from '../middlewares/multer.js'
-import {veryfaccess} from '../middlewares/auth.middleweaer.js'
+import {veryfaccess,veryfiyrefresh} from '../middlewares/auth.middleweaer.js'
 import {Router} from 'express'
 
 
